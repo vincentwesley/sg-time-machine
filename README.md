@@ -1,5 +1,7 @@
 # SG Time Machine
 
+[![On GitHub's Eye View](https://img.shields.io/badge/on-GitHub's_Eye_View-39d0ff)](https://johnnythetank.github.io/githubs-eye-view/#layers=singapore-car-parks,singapore-free-taxis)
+
 A growing archive of Singapore's live open-data feeds (air quality, flood alerts, HDB carparks, taxis, dengue clusters), saved on a schedule by GitHub Actions and browsable on a time-slider map. The data is plain text in this repository, so you can download it, diff it and build on it.
 
 **Live site:** https://vincentwesley.github.io/sg-time-machine/
