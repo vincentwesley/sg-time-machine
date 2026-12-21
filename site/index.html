@@ -48,9 +48,9 @@
 
     <div class="dock">
     <aside class="panel hs-card" aria-label="Readings at the selected time">
-      <button id="panel-toggle" class="panel__toggle" type="button" aria-expanded="true" aria-controls="panel-body">
+      <h2 class="panel__heading"><button id="panel-toggle" class="panel__toggle" type="button" aria-expanded="true" aria-controls="panel-body">
         <span>Readings</span><span class="panel__chev" aria-hidden="true"></span>
-      </button>
+      </button></h2>
       <div id="panel-body" class="panel__body" tabindex="0"></div>
     </aside>
 
@@ -80,7 +80,7 @@
       <p class="about__lead">SG Time Machine saves Singapore's live open data on a schedule and lets you scrub back through it. Nothing here is a forecast or an official record. It is a log of what the public feeds said when we asked.</p>
 
       <h3>What is archived, and how often</h3>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Archived feeds and sampling (scrolls sideways on small screens)">
       <table class="about__table">
         <caption class="sr-only">Archived feeds and sampling</caption>
         <thead><tr><th scope="col">Feed</th><th scope="col">Source</th><th scope="col">Sampled</th><th scope="col">What is stored</th></tr></thead>
