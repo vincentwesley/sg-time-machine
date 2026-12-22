@@ -84,6 +84,28 @@ test("a feed with no file on the chosen day says so", async ({ page }) => {
   await expect(page.locator("#panel-body")).toContainText("as of 12:00");
 });
 
+test("quick steps space out address updates (Safari caps them) and the link still ends on the last one", async ({ page }) => {
+  // Safari throws after 100 history.replaceState calls in 30 s. Record when the page writes the address.
+  await page.addInitScript(() => {
+    const orig = history.replaceState.bind(history);
+    const w = window as unknown as { writes: number[] };
+    w.writes = [];
+    history.replaceState = (...a: Parameters<History["replaceState"]>) => { w.writes.push(performance.now()); orig(...a); };
+  });
+  const errs = watchErrors(page);
+  await open(page, "#d=2026-11-15&t=09:00:30&l=psi");
+  const prev = page.getByRole("button", { name: "Previous snapshot" });
+  const next = page.getByRole("button", { name: "Next snapshot" });
+  for (let i = 0; i < 6; i++) { await prev.click(); await prev.click(); await next.click(); await next.click(); }
+  await prev.click();
+  await expect(page.locator("#time-label")).toContainText("08:30");
+  await expect(page).toHaveURL(/t=08:30:30/);
+  const writes = await page.evaluate(() => (window as unknown as { writes: number[] }).writes);
+  const gaps = writes.slice(1).map((t, i) => t - writes[i]!);
+  expect(Math.min(...gaps)).toBeGreaterThan(300); // at most about 86 writes in 30 s, under Safari's 100
+  expect(errs).toEqual([]);
+});
+
 test("a day file that failed to load is fetched again when you come back to that day", async ({ page }) => {
   let fail = true;
   await page.route("**/data/psi/2026/11/14.ndjson", (route) => (fail ? route.abort() : route.continue()));

@@ -352,7 +352,27 @@ function render() {
   syncBubbles(s);
   renderPanel();
   document.querySelectorAll<HTMLButtonElement>(".layer").forEach((b) => b.setAttribute("aria-pressed", String(layers.has(b.dataset.feed as Feed))));
-  if (date && time) history.replaceState(null, "", formatHash({ date, time: time.slice(11, 19), layers: [...layers] }));
+  if (date && time) writeHash(formatHash({ date, time: time.slice(11, 19), layers: [...layers] }));
+}
+
+// Safari throws after 100 history.replaceState calls in 30 s, which a slider drag or a long play could reach, and the link
+// then stopped following the slider. Writes are spaced out; the last one always lands.
+const HASH_GAP_MS = 350;
+let hashWanted = "";
+let hashTimer: number | undefined;
+let lastHashWrite = -Infinity;
+function writeHash(h: string) {
+  hashWanted = h;
+  if (hashTimer !== undefined) return;
+  const flush = () => {
+    hashTimer = undefined;
+    lastHashWrite = performance.now();
+    if (location.hash === hashWanted) return;
+    try { history.replaceState(null, "", hashWanted); } catch { /* still capped: the next change writes the full state */ }
+  };
+  const wait = lastHashWrite + HASH_GAP_MS - performance.now();
+  if (wait <= 0) flush();
+  else hashTimer = window.setTimeout(flush, wait);
 }
 
 function pickTime(wantTod: string) {
