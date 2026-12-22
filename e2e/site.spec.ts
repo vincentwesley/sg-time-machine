@@ -62,7 +62,7 @@ test("slider changes the time and the readings; hash is shareable", async ({ pag
   await expect(page.locator("#time-label")).toContainText("08:00");
   await expect(central).not.toHaveText(last ?? "");
   await expect(central).toHaveText("33");
-  expect(page.url()).toContain("#d=2026-11-15&t=08:00:30");
+  await expect(page).toHaveURL(/#d=2026-11-15&t=08:00:30/); // written within 350 ms (spaced for Safari's cap)
   await page.goto(URL + "#d=2026-11-15&t=08:30:30&l=psi");
   await expect(page.locator("#time-label")).toContainText("08:30");
   await expect(chip(page, "PSI")).toHaveAttribute("aria-pressed", "true");
