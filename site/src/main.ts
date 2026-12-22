@@ -54,11 +54,17 @@ function loadDay(feed: Feed, d: string): Promise<Line[] | null> {
   const key = `${feed}|${d}`;
   let p = cache.get(key);
   if (!p) {
+    // A failed request (network error or server error) is not remembered, so coming back to the day tries again.
+    const forget = () => { cache.delete(key); return null; };
     p = !index?.feeds[feed]?.days.includes(d)
       ? Promise.resolve(null)
       : fetch(`${BASE}data/${feed}/${d.slice(0, 4)}/${d.slice(5, 7)}/${d.slice(8)}.ndjson`)
-          .then(async (r) => { const l = r.ok ? parseNdjson(await r.text()) : []; return l.length ? l : null; })
-          .catch(() => null);
+          .then(async (r) => {
+            if (!r.ok) return r.status === 404 ? null : forget();
+            const l = parseNdjson(await r.text());
+            return l.length ? l : null;
+          })
+          .catch(forget);
     cache.set(key, p);
   }
   return p;

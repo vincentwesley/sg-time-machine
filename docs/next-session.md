@@ -1,3 +1,10 @@
+## Status
+- Status: In review
+- Updated: 2026-12-22
+- This session: bug hunt (draft PR claude/sg-time-machine-bug-hunt): a reshaped dengue file now fails the run instead of archiving "0 clusters"; a day file that failed to load is fetched again when you return to the day.
+- Next step: Vin merges the bug-hunt draft and #21 (phone accessibility); then nothing more is planned (past Done when, real bugs only).
+- Waiting on Vin: merging the open PRs.
+
 > Update at the end of any session that changed state. Keep it lean.
 
 Continue work on **SG Time Machine** (repo `vincentwesley/sg-time-machine`, live at https://vincentwesley.github.io/sg-time-machine/).
@@ -20,3 +27,5 @@ Branch `vin-atelier-brand`: draggable Vin's Atelier logo + credits sign-off adde
 2. First monthly release on 2026-12-02 (watch rollup.yml).
 3. Report only the outcome and any owner actions.
 - 2026-11-17: logo spec waits for the --logo-x transition before measuring (15s polls).
+- 2026-12-22: GitHub runs the snapshot schedule only 3-5 times a day (e.g. 07:54 then nothing to 15:45 UTC), not every 30 min. Feeds use interval-since-last-line, so data stays correct, just sparse. A steadier trigger would need an outside scheduler and a token: Vin's call, not planned.
+- Flood alerts: CAP 'Update' messages are ignored (only Alert and Cancel); not seen live yet, so left as is.

@@ -84,6 +84,21 @@ test("a feed with no file on the chosen day says so", async ({ page }) => {
   await expect(page.locator("#panel-body")).toContainText("as of 12:00");
 });
 
+test("a day file that failed to load is fetched again when you come back to that day", async ({ page }) => {
+  let fail = true;
+  await page.route("**/data/psi/2026/11/14.ndjson", (route) => (fail ? route.abort() : route.continue()));
+  await open(page, "#d=2026-11-15&t=09:00:30&l=psi");
+  const dateIn = page.locator("#date");
+  await dateIn.fill("2026-11-14");
+  await expect(page.locator("#tl-note")).toContainText("No snapshot");
+  fail = false;
+  await dateIn.fill("2026-11-15");
+  await expect(page.locator("#time-label")).toContainText("09:00");
+  await dateIn.fill("2026-11-14");
+  await expect(page.locator("#time-label")).toContainText("12:00");
+  await expect(page.locator("#panel-body .snaps")).toContainText("as of 12:00");
+});
+
 test("empty archive shows the start-up state", async ({ page }) => {
   await page.route("**/data/index.json", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ generated: "2026-11-15T00:00:00Z", feeds: {} }) }));
   await stubTiles(page);
