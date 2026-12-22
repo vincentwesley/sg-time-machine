@@ -1,7 +1,7 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-22
-- This session: bug hunt (draft PR claude/sg-time-machine-bug-hunt): a reshaped dengue file now fails the run instead of archiving "0 clusters"; a day file that failed to load is fetched again when you return to the day.
+- This session: bug hunt (draft #22): without WebGL2 the page was stuck on "Loading archive…" (now a note, readings and timeline work); a reshaped dengue file now fails the run instead of archiving "0 clusters"; a day file that failed to load is fetched again when you return to the day.
 - Next step: Vin merges the bug-hunt draft and #21 (phone accessibility); then nothing more is planned (past Done when, real bugs only).
 - Waiting on Vin: merging the open PRs.
 
