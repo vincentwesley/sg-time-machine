@@ -121,6 +121,26 @@ for (const theme of ["dark", "light"] as const) {
   }
 }
 
+test("axe has no serious or critical violations at 375px, and headings don't skip a level", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await open(page, "#d=2026-11-15&t=09:00:30&l=dengue,psi,pm25,flood,carpark,taxi");
+  const res = await new AxeBuilder({ page }).analyze();
+  const bad = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical" || v.id === "heading-order");
+  expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+});
+
+test("the archived-feeds table can be scrolled from the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await open(page);
+  const wrap = page.locator(".table-wrap");
+  await wrap.focus();
+  await expect(wrap).toBeFocused();
+  await expect(wrap).toHaveAccessibleName(/Archived feeds/);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => wrap.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+});
+
 test("theme toggle switches to light and back", async ({ page }) => {
   await open(page);
   await page.locator("#theme-toggle").click();
