@@ -1,6 +1,7 @@
 ## Status
 - Status: Shipped
-- Updated: 2026-12-25
+- Updated: 2026-12-29
+- 29 Dec (builder, Inbox 552): with reading-help spacing on a 320px phone the credits card cut off the end of its links (its narrow grid let one word set the width inside a box that hides overflow), and at 200% phone text the logo-size picker ran past the edge. Fixed in site/public/credits/credits.css (same change in house's kit) and site/src/logo.css; tests e2e/text-size.spec.ts and e2e/text-200.spec.ts. 52 unit, 34 e2e.
 - 25 Dec evening (builder, Inbox 359): Status says Shipped (live on GitHub Pages and in use); one Status block in this file now (an older second one, from 21 Dec, folded into this one).
 - This session (24 Dec, builder): the open PRs (#15, #17, #18, #21, #22) and Dependabot #14, #20 are now one draft, so Vin merges once. #16 is from an outside account and is left to Vin. Also (25 Dec): the README opens with the live link, the stage and a picture of the map; Dependabot follows house's preset.
 - Earlier: bug hunt (draft #22): address updates spaced out for Safari's cap (the link stopped following quick steps); without WebGL2 the page was stuck on "Loading archive…" (now a note, readings and timeline work); a reshaped dengue file now fails the run instead of archiving "0 clusters"; a day file that failed to load is fetched again when you return to the day.
