@@ -52,6 +52,7 @@ a { color: var(--accent); }
 /* ---- readings panel ---- */
 .dock { display: contents; }
 .panel { position: absolute; z-index: 2; right: var(--s3); top: calc(48px + var(--s3) * 2 + var(--s2)); width: min(21rem, calc(100% - 1.5rem)); max-height: calc(100% - 18.5rem); display: flex; flex-direction: column; padding: 0; background: color-mix(in srgb, var(--bg-elev) 94%, transparent); }
+.panel__heading { margin: 0; font: inherit; }
 .panel__toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0 var(--s4); background: none; border: 0; color: var(--fg); font: 700 1rem var(--font-head); cursor: pointer; }
 .panel__chev { width: 0.6rem; height: 0.6rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg; margin-top: -0.2rem; }
 .panel__toggle[aria-expanded="false"] .panel__chev { rotate: -135deg; margin-top: 0.2rem; }

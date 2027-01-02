@@ -54,11 +54,17 @@ function loadDay(feed: Feed, d: string): Promise<Line[] | null> {
   const key = `${feed}|${d}`;
   let p = cache.get(key);
   if (!p) {
+    // A failed request (network error or server error) is not remembered, so coming back to the day tries again.
+    const forget = () => { cache.delete(key); return null; };
     p = !index?.feeds[feed]?.days.includes(d)
       ? Promise.resolve(null)
       : fetch(`${BASE}data/${feed}/${d.slice(0, 4)}/${d.slice(5, 7)}/${d.slice(8)}.ndjson`)
-          .then(async (r) => { const l = r.ok ? parseNdjson(await r.text()) : []; return l.length ? l : null; })
-          .catch(() => null);
+          .then(async (r) => {
+            if (!r.ok) return r.status === 404 ? null : forget();
+            const l = parseNdjson(await r.text());
+            return l.length ? l : null;
+          })
+          .catch(forget);
     cache.set(key, p);
   }
   return p;
@@ -70,7 +76,10 @@ async function loadActive() {
 }
 
 // ---------- map ----------
-const map = new MlMap({
+/** The map needs WebGL2; without it MapLibre throws. Return null so the readings and timeline still work. */
+function makeMap(): MlMap | null {
+  try {
+    return new MlMap({
   container: "map",
   style: styleUrl(),
   center: [103.82, 1.352],
@@ -79,10 +88,20 @@ const map = new MlMap({
   maxBounds: [[103.5, 1.12], [104.2, 1.52]],
   attributionControl: { compact: true },
   fadeDuration: reduceMotion.matches ? 0 : 300,
-});
+    });
+  } catch {
+    const note = el("div", "empty hs-card no-map");
+    note.setAttribute("role", "status");
+    note.append(el("h2", undefined, "This browser can't draw the map"), el("p", undefined, "The map needs WebGL2, which is turned off or not supported here. The readings and the timeline still work."));
+    $("map").dataset.basemap = "none";
+    $("map").after(note);
+    return null;
+  }
+}
+const map = makeMap();
 // keep Singapore clear of the panel and timeline
-map.once("load", () => map.jumpTo({ padding: innerWidth < 640 ? { top: 60, bottom: 0, left: 0, right: 0 } : innerWidth < 960 ? { top: 170, bottom: 250, left: 0, right: 0 } : { top: 0, bottom: 170, left: 0, right: 360 } }));
-map.addControl(new NavigationControl({ showCompass: false }), "bottom-left");
+map?.once("load", () => map.jumpTo({ padding: innerWidth < 640 ? { top: 60, bottom: 0, left: 0, right: 0 } : innerWidth < 960 ? { top: 170, bottom: 250, left: 0, right: 0 } : { top: 0, bottom: 170, left: 0, right: 360 } }));
+map?.addControl(new NavigationControl({ showCompass: false }), "bottom-left");
 const popup = new Popup({ closeButton: false, closeOnClick: true, maxWidth: "16rem" });
 const markers = new Map<string, Marker>();
 let fcs: Record<string, FeatureCollection> = {};
@@ -95,6 +114,7 @@ const blank = () => ({ version: 8 as const, sources: {}, layers: [{ id: "bg", ty
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 function addLayers() {
+  if (!map) return;
   const [peach, lav, blue, ok, warn, danger, bg] = ["--fx-2", "--fx-3", "--series-4", "--ok", "--warn", "--danger", "--bg"].map(css);
   for (const id of ["taxi", "dengue", "flood", "carpark"]) map.addSource(id, { type: "geojson", data: fcs[id] ?? EMPTY });
   map.addLayer({ id: "taxi", type: "fill", source: "taxi", paint: { "fill-color": lav, "fill-opacity": ex(["interpolate", ["linear"], ["get", "n"], 1, 0.15, 25, 0.75]), "fill-outline-color": lav } });
@@ -119,6 +139,7 @@ function popupFor(layer: string, p: Record<string, unknown>): [string, string] {
   return ["Taxi grid square", `${p.n} taxis`];
 }
 function showPopup(e: { lngLat: { lng: number; lat: number }; point: { x: number; y: number } }) {
+  if (!map) return;
   const f = map.queryRenderedFeatures([e.point.x, e.point.y], { layers: hoverable.filter((l) => map.getLayer(l)) })[0];
   if (!f) { popup.remove(); return; }
   const [title, body] = popupFor(f.layer.id, f.properties ?? {});
@@ -126,21 +147,21 @@ function showPopup(e: { lngLat: { lng: number; lat: number }; point: { x: number
   box.append(el("b", undefined, title), el("span", undefined, body));
   popup.setLngLat(e.lngLat).setDOMContent(box).addTo(map);
 }
-map.on("mousemove", (e) => { map.getCanvas().style.cursor = map.queryRenderedFeatures([e.point.x, e.point.y], { layers: hoverable.filter((l) => map.getLayer(l)) }).length ? "pointer" : ""; });
-map.on("click", showPopup);
+map?.on("mousemove", (e) => { map.getCanvas().style.cursor = map.queryRenderedFeatures([e.point.x, e.point.y], { layers: hoverable.filter((l) => map.getLayer(l)) }).length ? "pointer" : ""; });
+map?.on("click", showPopup);
 
-map.on("style.load", () => { styleReady = true; addLayers(); pushData(); });
-map.on("error", () => {
+map?.on("style.load", () => { styleReady = true; addLayers(); pushData(); });
+map?.on("error", () => {
   if (styleReady || basemapFailed) return;
   basemapFailed = true; // basemap host unreachable: keep the data layers on a plain background
   map.setStyle(blank());
   $("map").dataset.basemap = "offline";
   renderPanel();
 });
-new MutationObserver(() => { if (!basemapFailed) { styleReady = false; map.setStyle(styleUrl()); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+new MutationObserver(() => { if (map && !basemapFailed) { styleReady = false; map.setStyle(styleUrl()); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 function pushData() {
-  if (!styleReady) return;
+  if (!map || !styleReady) return;
   for (const id of ["taxi", "dengue", "flood", "carpark"]) (map.getSource(id) as { setData(d: unknown): void } | undefined)?.setData(fcs[id] ?? EMPTY);
   map.getContainer().dataset.ready = "1";
 }
@@ -170,6 +191,7 @@ function buildFeatures(s: Partial<Record<Feed, State>>) {
 }
 
 function syncBubbles(states: Partial<Record<Feed, State>>) {
+  if (!map) return;
   const want = new Set<string>();
   for (const [feed, key, band, off] of [["psi", "psi24", psiBand, -22], ["pm25", "pm25", pm25Band, 22]] as const) {
     if (!layers.has(feed)) continue;
@@ -330,7 +352,27 @@ function render() {
   syncBubbles(s);
   renderPanel();
   document.querySelectorAll<HTMLButtonElement>(".layer").forEach((b) => b.setAttribute("aria-pressed", String(layers.has(b.dataset.feed as Feed))));
-  if (date && time) history.replaceState(null, "", formatHash({ date, time: time.slice(11, 19), layers: [...layers] }));
+  if (date && time) writeHash(formatHash({ date, time: time.slice(11, 19), layers: [...layers] }));
+}
+
+// Safari throws after 100 history.replaceState calls in 30 s, which a slider drag or a long play could reach, and the link
+// then stopped following the slider. Writes are spaced out; the last one always lands.
+const HASH_GAP_MS = 350;
+let hashWanted = "";
+let hashTimer: number | undefined;
+let lastHashWrite = -Infinity;
+function writeHash(h: string) {
+  hashWanted = h;
+  if (hashTimer !== undefined) return;
+  const flush = () => {
+    hashTimer = undefined;
+    lastHashWrite = performance.now();
+    if (location.hash === hashWanted) return;
+    try { history.replaceState(null, "", hashWanted); } catch { /* still capped: the next change writes the full state */ }
+  };
+  const wait = lastHashWrite + HASH_GAP_MS - performance.now();
+  if (wait <= 0) flush();
+  else hashTimer = window.setTimeout(flush, wait);
 }
 
 function pickTime(wantTod: string) {

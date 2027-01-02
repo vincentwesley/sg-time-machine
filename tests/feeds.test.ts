@@ -52,6 +52,11 @@ describe("normalisers (real fixtures)", () => {
     const s = normDengue({ features: [f("A", 2), f("A", 3), f("", 1), f("B", "x"), f("C", 1, { type: "Point" }), "junk"] });
     expect(Object.keys(s)).toEqual(["A", "A #2"]);
   });
+  it("dengue: a renamed or reshaped file fails the run instead of archiving zero clusters", () => {
+    const poly = { type: "Polygon", coordinates: [[[103.8, 1.3]]] };
+    expect(() => normDengue({ features: [{ properties: { Locality: "A", Cases: 2 }, geometry: poly }] })).toThrow(/no readable dengue/);
+    expect(normDengue({ type: "FeatureCollection", features: [] })).toEqual({}); // a real day with no clusters is still fine
+  });
   it("flood: empty live response is a valid empty state", () => {
     expect(normFlood(fix("flood-empty.json"))).toEqual({});
   });

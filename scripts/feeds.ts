@@ -100,7 +100,8 @@ const roundCoords = (c: unknown): unknown => (Array.isArray(c) ? c.map(roundCoor
 /** Dengue clusters: id = trimmed locality (suffixed #n if repeated), value { cases, geom }. */
 export function normDengue(raw: unknown): State {
   const out: State = {};
-  for (const f of arr((raw as { features?: unknown })?.features, "features")) {
+  const features = arr((raw as { features?: unknown })?.features, "features");
+  for (const f of features) {
     if (!isObj(f) || !isObj(f.properties) || !isObj(f.geometry)) continue;
     const { LOCALITY: loc, CASE_SIZE: cases } = f.properties;
     const { type, coordinates } = f.geometry;
@@ -109,6 +110,8 @@ export function normDengue(raw: unknown): State {
     for (let n = 2; id in out; n++) id = `${loc.trim()} #${n}`;
     out[id] = { cases, geom: { type, coordinates: roundCoords(coordinates) } };
   }
+  // Clusters present but none readable means the file changed shape: fail the run rather than archive "no clusters".
+  if (features.length && !Object.keys(out).length) throw new Error("no readable dengue clusters");
   return out;
 }
 
